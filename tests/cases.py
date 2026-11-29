@@ -589,10 +589,35 @@ def all_cases():
               ('key', 'q'), ('gone', 'Debugger: restart number'),
               ('hold', 'ctrl-alt-shift'), ('wait', 1),             # at rest: nothing to stop
               ('key', 'shift-alt-semicolon'), ('type', '(* 6 7)'), ('key', 'ret'), ('see', '=> 42')),
+        # the browser: links, back and forward, a redirection, a table, a
+        # form sent with GET (one box: sent at RET) and one with POST, a
+        # cookie, a body in chunks
         dict(kind='dos', name='emacs-web', steps=lambda host: emacs(
-            '', '', *meta_x('browse-url'), ('see', 'Address'), ('type', 'http://10.0.2.2:%d/' % host.web_port),
-            ('key', 'ret'), ('see', 'The first page'), ('key', 'tab', 'ret'), ('see', 'You have arrived'),
-            ('key', 'b'), ('see', 'The first page'))['steps']),
+            '', '', *meta_x('eww'), ('see', 'URL or keywords'), ('type', 'http://10.0.2.2:%d/' % host.web_port),
+            ('key', 'ret'), ('see', 'The first page'), ('see', 'Test page'), ('key', 'tab', 'ret'),
+            ('see', 'You have arrived'), ('key', 'l'), ('see', 'The first page'),
+            ('key', 'r'), ('see', 'You have arrived'),
+            ('type', 'G'), ('see', 'URL or keywords'), ('type', '10.0.2.2:%d/moved' % host.web_port),
+            ('key', 'ret'), ('see', 'second.html'),
+            ('type', 'G'), ('type', '10.0.2.2:%d/forms.html' % host.web_port), ('key', 'ret'),
+            ('see', 'Forms & tables'), ('see', 'beta   22'), ('see', '* caf'), ('gone', 'never'),
+            ('key', 'tab', 'ret'), ('see', 'q:'), ('type', 'lisp machines'), ('key', 'ret'),
+            ('see', 'You sent: q=lisp+machines&h=7. Cookie: none.'),
+            ('key', 'l'), ('see', 'Fill me in'),
+            ('key', 'tab', 'tab', 'ret'), ('see', 'who:'), ('type', 'dos'), ('key', 'ret'),
+            ('key', 'tab', 'tab', 'ret'), ('see', '[X]'),
+            ('key', 'tab', 'ret'), ('see', 'Choose'), ('type', 'sm'), ('key', 'ret'), ('see', 'small'),
+            ('key', 'tab', 'ret'), ('see', 'You posted: who=dos&what=tea&agree=on&size=small&go=Send.'),
+            ('type', 'G'), ('type', '10.0.2.2:%d/cookie' % host.web_port), ('key', 'ret'), ('see', 'Have a cookie'),
+            ('type', 'G'), ('type', '10.0.2.2:%d/echo' % host.web_port), ('key', 'ret'),
+            ('see', 'Cookie: taste=sweet.'),
+            ('type', 'G'), ('type', '10.0.2.2:%d/chunked' % host.web_port), ('key', 'ret'),
+            ('see', 'In three pieces.'),
+            ('type', 'H'), ('see', 'The pages of this buffer'), ('see', '(this page)'))['steps']),
+        dict(kind='dos', name='emacs-web-https', internet=True, steps=lambda host: emacs(
+            '', '', *meta_x('eww'), ('see', 'URL or keywords'), ('type', 'example.com'), ('key', 'ret'),
+            ('see', 'Example Domain', 90), ('see', 'https://example.com/'), ('see', 'TLSv1.'),
+            ('type', '='), ('see', 'Certificate of'), ('see', 'Valid until'))['steps']),
         dict(kind='dos', name='emacs-irc', steps=lambda host: emacs(
             '', '', *meta_x('irc'), ('see', 'IRC server'), ('type', '10.0.2.2:%d' % host.irc_port), ('key', 'ret'),
             ('see', 'Nick'), ('type', 'dosed'), ('key', 'ret'), ('see', 'Channel to join'), ('type', '#test'),

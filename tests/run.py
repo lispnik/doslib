@@ -52,6 +52,19 @@ class Host:
                     '<p>Some words, and <a href="second.html">a link to follow</a>.</p></body></html>\n')
         with open(os.path.join(self.web_root, 'second.html'), 'w') as f:
             f.write('<html><body><h1>The second page</h1><p>You have arrived.</p></body></html>\n')
+        # for the editor's browser: a table, lists, and forms that /echo answers
+        with open(os.path.join(self.web_root, 'forms.html'), 'w') as f:
+            f.write('<!DOCTYPE html><html><head><title>Forms &amp; tables</title><style>p {}</style>'
+                    '<script>if (1 < 2) { document.write("<p>never</p>"); }</script></head><body>'
+                    '<h1>Fill me in</h1>'
+                    '<table><tr><th>Name<th>Value</tr><tr><td>alpha<td>1<tr><td>beta<td>22</table>'
+                    '<ul><li>caf&eacute;<li>second item</ul>'
+                    '<form action="/echo" method="get">Find: <input name="q" size="12"> '
+                    '<input type="hidden" name="h" value="7"><input type="submit" value="Look"></form>'
+                    '<form action="/echo" method="post"><input name="who"> <input name="what" value="tea"> '
+                    '<input type="checkbox" name="agree"> <select name="size"><option>small'
+                    '<option selected>large</select> <input type="submit" name="go" value="Send"></form>'
+                    '<p id="end">The end of the page.</p></body></html>\n')
         root = self.web_root
 
         class Handler(http.server.SimpleHTTPRequestHandler):
@@ -60,6 +73,43 @@ class Host:
 
             def log_message(self, *args):
                 pass
+
+            def answer(self, text, headers=()):
+                body = ('<html><head><title>Echo</title></head><body><p>%s</p></body></html>' % text).encode()
+                self.send_response(200)
+                self.send_header('Content-Type', 'text/html; charset=utf-8')
+                self.send_header('Content-Length', str(len(body)))
+                for name, value in headers:
+                    self.send_header(name, value)
+                self.end_headers()
+                self.wfile.write(body)
+
+            def do_GET(self):
+                path, _, query = self.path.partition('?')
+                if path == '/echo':
+                    self.answer('You sent: %s. Cookie: %s.' % (query, self.headers.get('Cookie', 'none')))
+                elif path == '/cookie':
+                    self.answer('Have a cookie.', [('Set-Cookie', 'taste=sweet; Path=/')])
+                elif path == '/moved':
+                    self.send_response(302)
+                    self.send_header('Location', '/second.html')
+                    self.send_header('Content-Length', '0')
+                    self.end_headers()
+                elif path == '/chunked':          # a body in pieces, as HTTP/1.1 servers send them
+                    self.wfile.write(b'HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n'
+                                     b'Transfer-Encoding: chunked\r\n\r\n')
+                    for piece in (b'<html><body><p>In ', b'three ', b'pieces.</p></body></html>'):
+                        self.wfile.write(b'%x\r\n%s\r\n' % (len(piece), piece))
+                        self.wfile.flush()
+                        time.sleep(0.2)
+                    self.wfile.write(b'0\r\n\r\n')
+                    self.close_connection = True
+                else:
+                    super().do_GET()
+
+            def do_POST(self):
+                body = self.rfile.read(int(self.headers.get('Content-Length', '0'))).decode('latin-1')
+                self.answer('You posted: %s.' % body)
         self.web = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
         self.web_port = self.web.server_address[1]
         threading.Thread(target=self.web.serve_forever, daemon=True).start()

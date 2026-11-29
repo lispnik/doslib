@@ -108,6 +108,12 @@ A socket and a configuration make a stream:
   ends the conversation and closes the socket. `tls-stream-info` tells
   the protocol, the cipher suite and whose certificate it was.
 - **`open-tls-connection`** `host port` connects and does both.
+- **`tls-stream-ready-p`** `stream milliseconds` and
+  **`tls-stream-receive`** `stream buffer` are for a program that must not
+  wait for ever on a server that has gone quiet: whether anything has
+  arrived, and the bytes that have, as `socket-ready-p` and
+  `socket-receive` are for a plain socket. The editor's
+  [Web browser](#the-web-browser) reads its replies this way.
 - A handshake that fails, or a certificate that is refused, is a
   `tls-error`, which says why.
 
@@ -398,7 +404,7 @@ the launcher builds has them.
 | `F12` | The pop-up calculator (`M-x calculator-hotkey` turns it off) |
 | `M-x restart-dialog-mode` | Errors in evaluated code offer their restarts in a box |
 | `M-x hex-find-file`, `M-x hex-disk-sector` | A hex editor for files; disk sectors, read-only |
-| `M-x browse-url` | A text browser for plain HTTP and Gopher: `TAB` to a link, `RET` follows, `b` back |
+| `M-x eww` | A Web browser: https, http, Gopher and files, laid out as text; tables, forms, cookies, bookmarks ([below](#the-web-browser)) |
 | `M-x irc` | An IRC client: a buffer per channel, filled while the editor is idle |
 | The mouse | Click to put the cursor somewhere, drag to select, turn the wheel to move; `M-x mouse-mode` turns it off |
 | `M-x blocks`, `M-x snake` | Games, in a buffer |
@@ -406,6 +412,53 @@ the launcher builds has them.
 
 `M-x live` needs a second display card: QEMU's and UTM's `secondary-vga`
 (the launcher's machines have one), or a monochrome card beside the VGA.
+
+#### The Web browser
+
+`M-x eww` asks for an address, or for words to search the Web for, and
+shows the page in the buffer `*eww*`; `M-x eww-open-file` shows an HTML file
+from the disk. It is modelled on the `eww` of GNU Emacs, and its keys are
+that one's. Pages are fetched over https (where the Lisp has TLS: see
+[TLS](#tls)), http or Gopher, and laid out as text: headings, paragraphs,
+nested lists, preformatted text, tables with their columns side by side,
+and forms that can be filled in and sent. Links are brighter; a picture is
+its description.
+
+| Key | What it does |
+|---|---|
+| `TAB`, `S-TAB` | To the next link or field of a form, and the one before |
+| `RET` | Follow the link; in a form: type into the field, tick the box, choose from the list, press the button |
+| `M-RET` | Follow the link in another browser buffer |
+| `l`, `r` | Back, and forward again |
+| `g`, `G` | Fetch the page again; go to another address |
+| `H` | The pages this buffer has shown |
+| `b`, `B` | Bookmark the page; list the bookmarks (`C-k` there removes one) |
+| `d` | Save what the link leads to in a file |
+| `w` | Copy the address of the link, or of the page |
+| `v`, `R` | The page's source; only the part of the page worth reading |
+| `E` | Say what encoding the page is in (utf-8, latin-1, cp437) |
+| `n`, `p`, `u`, `t` | The next, previous, upper and top page, where the page names them |
+| `s`, `C`, `=` | Another browser buffer; the cookies; about this page and its certificate |
+| `M-c` | Colours on and off |
+| `SPC`, `Backspace`, `q` | A screenful on, and back; put the buffer away |
+
+A form with one box to type in (a search box) is sent when you press `RET`
+in the box. Cookies last until the editor exits; bookmarks are kept in
+`EWWMARKS.LSP`. If a server's certificate cannot be verified you are asked
+whether to go on. What cannot be shown as a page -- a ZIP file, a picture --
+is offered to be saved.
+
+There is no JavaScript and there are no style sheets, so a page that is
+built by its scripts shows little. Text is in the PC's 256 characters:
+accented Latin letters and Greek are shown, a long dash becomes `--`, and
+writing in other scripts comes out as question marks. Replies are read
+uncompressed and up to 4 MB. While a page is being fetched the editor
+waits: `Esc` gives up.
+
+The pieces are separate files of `emacs-extras/`: `html.lisp` (bytes to
+text, addresses, HTML to a tree), `layout.lisp` (the tree to lines of a
+given width), `http.lisp` (`http-fetch`: requests, redirections, cookies,
+chunked replies, over a socket or a TLS stream) and `eww.lisp` (the mode).
 
 A mode of your own can do what these do: an idle hook (`add-idle-hook`)
 is called while the editor waits for a key, and properties on the mode's

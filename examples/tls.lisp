@@ -39,7 +39,7 @@
             tls-config-ca-file tls-config-min-version tls-config-max-version
             free-tls-config *tls-config* *tls-ca-file*
             tls-stream make-tls-stream tls-stream-socket tls-stream-info
-            open-tls-connection))
+            tls-stream-ready-p tls-stream-receive open-tls-connection))
   (import (mapcar (lambda (name)
                     (or (find-symbol name #+sbcl "SB-GRAY" #+clisp "GRAY")
                         (error "No Gray stream symbol ~A" name)))
@@ -288,6 +288,29 @@ the end of the data."
   (or (< (tls-input-start stream) (tls-input-end stream))
       (tls-eof stream)
       (native-ready (live-connection stream) 0)))
+
+;;; For a program that must not wait for ever on a server that has gone
+;;; quiet (there is one thread): ask whether anything has come, and take
+;;; what has.
+(defun tls-stream-ready-p (stream &optional (milliseconds 0))
+  "Is there something to read from STREAM -- or has it ended -- now or
+within MILLISECONDS?  As SOCKET-READY-P is for a socket."
+  (and (or (tls-unread stream)
+           (< (tls-input-start stream) (tls-input-end stream))
+           (tls-eof stream)
+           (native-ready (live-connection stream) milliseconds))
+       t))
+(defun tls-stream-receive (stream buffer &optional (start 0) (end (length buffer)))
+  "Put the bytes that have arrived into BUFFER from START, waiting only if
+there are none yet: the index after the last one stored, which is START at
+the end of the data."
+  (if (and (< start end) (fill-input stream))
+      (let ((count (min (- end start) (- (tls-input-end stream) (tls-input-start stream)))))
+        (replace buffer (tls-input stream) :start1 start :end1 (+ start count)
+                                           :start2 (tls-input-start stream))
+        (incf (tls-input-start stream) count)
+        (+ start count))
+      start))
 
 (defmethod stream-read-byte ((stream tls-stream))
   (cond ((tls-unread stream)
