@@ -415,8 +415,9 @@ the launcher builds has them.
 
 #### The Web browser
 
-`M-x eww` asks for an address, or for words to search the Web for, and
-shows the page in the buffer `*eww*`; `M-x eww-open-file` shows an HTML file
+`M-x eww` asks for an address, or for words to search the Web for (with
+[FrogFind](http://frogfind.com), unless `*eww-search-prefix*` says
+otherwise), and shows the page in the buffer `*eww*`; `M-x eww-open-file` shows an HTML file
 from the disk. It is modelled on the `eww` of GNU Emacs, and its keys are
 that one's. Pages are fetched over https (where the Lisp has TLS: see
 [TLS](#tls)), http or Gopher, and laid out as text: headings, paragraphs,

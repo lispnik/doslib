@@ -618,6 +618,11 @@ def all_cases():
             '', '', *meta_x('eww'), ('see', 'URL or keywords'), ('type', 'example.com'), ('key', 'ret'),
             ('see', 'Example Domain', 90), ('see', 'https://example.com/'), ('see', 'TLSv1.'),
             ('type', '='), ('see', 'Certificate of'), ('see', 'Valid until'))['steps']),
+        # words instead of an address are searched for, and a result is read
+        dict(kind='dos', name='emacs-web-search', internet=True, steps=lambda host: emacs(
+            '', '', *meta_x('eww'), ('see', 'URL or keywords'), ('type', 'common lisp'), ('key', 'ret'),
+            ('see', 'Search Results for', 90), ('see', 'frogfind.com/?q=common'),
+            *[('key', 'tab')] * 5, ('key', 'ret'), ('see', 'frogfind.com/read?a=', 90))['steps']),
         dict(kind='dos', name='emacs-irc', steps=lambda host: emacs(
             '', '', *meta_x('irc'), ('see', 'IRC server'), ('type', '10.0.2.2:%d' % host.irc_port), ('key', 'ret'),
             ('see', 'Nick'), ('type', 'dosed'), ('key', 'ret'), ('see', 'Channel to join'), ('type', '#test'),

@@ -51,7 +51,7 @@
 
 (in-package #:doslib-emacs)
 
-(defvar *eww-search-prefix* "https://lite.duckduckgo.com/lite/?q="
+(defvar *eww-search-prefix* "http://frogfind.com/?q="
   "What words typed instead of an address are added to, to search for them.")
 (defvar *eww-bookmarks-file* "ewwmarks.lsp")
 (defvar *eww-history-limit* 12 "How many pages back a browser buffer remembers.")
